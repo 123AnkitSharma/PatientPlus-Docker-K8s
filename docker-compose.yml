@@ -1,0 +1,67 @@
+services:
+  mongo:
+    image: docker.io/library/mongo:7
+    container_name: patientplus-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - patientplus
+
+  backend:
+    build: ./backend
+    container_name: patientplus-backend
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      MONGODB_URI: mongodb://admin:password123@mongo:27017/PatientPlus?authSource=admin
+      JWT_SECRET: patientplus-jwt-secret-key
+      ADMIN_EMAIL: admin@gmail.com
+      ADMIN_PASSWORD: admin123
+      CLOUDINARY_NAME: ${CLOUDINARY_NAME:-demo}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-000000}
+      CLOUDINARY_SECRET_KEY: ${CLOUDINARY_SECRET_KEY:-000000}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_demo}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-demo}
+    depends_on:
+      - mongo
+    networks:
+      - patientplus
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_BACKEND_URL: http://localhost:5000
+    container_name: patientplus-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - patientplus
+
+  admin:
+    build:
+      context: ./admin
+      args:
+        VITE_BACKEND_URL: http://localhost:5000
+    container_name: patientplus-admin
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - patientplus
+
+volumes:
+  mongo-data:
+
+networks:
+  patientplus:
+    driver: bridge
